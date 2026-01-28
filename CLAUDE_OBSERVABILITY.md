@@ -332,13 +332,13 @@ The event data provides detailed insights into Claude Code interactions:
 
 Your choice of metrics and logs backends will determine the types of analyses you can perform:
 
-### For Metrics:
+### For Metrics
 
 * **Time series databases (e.g., Prometheus)**: Rate calculations, aggregated metrics
 * **Columnar stores (e.g., ClickHouse)**: Complex queries, unique user analysis
 * **Full-featured observability platforms (e.g., Honeycomb, Datadog)**: Advanced querying, visualization, alerting
 
-### For Events/Logs:
+### For Events/Logs
 
 * **Log aggregation systems (e.g., Elasticsearch, Loki)**: Full-text search, log analysis
 * **Columnar stores (e.g., ClickHouse)**: Structured event analysis

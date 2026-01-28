@@ -14,6 +14,25 @@ processors:
         value: "production"
         action: upsert
 
+  # Extract log attributes as resource attributes for Loki labels
+  attributes/extract:
+    actions:
+      - key: event.name
+        action: upsert
+        from_attribute: event_name
+      - key: tool_name
+        action: upsert
+        from_attribute: tool_name
+      - key: success
+        action: upsert
+        from_attribute: success
+      - key: decision
+        action: upsert
+        from_attribute: decision
+      - key: source
+        action: upsert
+        from_attribute: source
+
 exporters:
   prometheus:
     endpoint: "0.0.0.0:8889"
@@ -31,7 +50,7 @@ service:
       processors: [resource]
       exporters: [prometheus, debug]
     
-    logs:    
+    logs:
       receivers: [otlp]
-      processors: [resource]
+      processors: [resource, attributes/extract]
       exporters: [debug, otlphttp] 

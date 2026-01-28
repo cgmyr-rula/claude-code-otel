@@ -4,18 +4,23 @@
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Docker](https://img.shields.io/badge/Docker-Ready-blue?logo=docker)](docker-compose.yml)
 
-A comprehensive observability solution for monitoring Claude Code usage, performance, and costs. This setup implements the recommendations from the [Claude Code Observability Documentation](CLAUDE_OBSERVABILITY.md) to provide deep insights into AI-assisted development workflows.
+A comprehensive observability solution for monitoring Claude Code usage,
+performance, and costs. This setup implements the recommendations from the
+[Claude Code Observability Documentation](CLAUDE_OBSERVABILITY.md) to provide
+deep insights into AI-assisted development workflows.
 
 ## 📸 Dashboard Screenshots
 
-### 💰 Cost & Usage Analysis
+### Cost & Usage Analysis Dashboard
+
 Track spending across different Claude models with detailed breakdowns of costs, API requests, and token usage patterns.
 
 <img src="docs/images/cost-usage-analytics.png" alt="Cost & Usage Analysis Dashboard" width="800">
 
 *Features: Model cost comparison, API request tracking, token usage breakdown by type*
 
-### 📊 User Activity & Productivity 
+### User Activity & Productivity Dashboard
+
 Monitor development productivity with comprehensive session analytics, tool usage patterns, and code change metrics.
 
 <img src="docs/images/user-activity.png" alt="User Activity & Productivity Dashboard" width="800">
@@ -25,19 +30,24 @@ Monitor development productivity with comprehensive session analytics, tool usag
 ## 🎯 Features
 
 ### 📊 **Comprehensive Monitoring**
+
 - **Cost Analysis**: Track usage costs by model, user, and time periods
 - **User Analytics**: Daily/Weekly/Monthly Active Users (DAU/WAU/MAU)
 - **Tool Usage**: Monitor which Claude Code tools are used most frequently
+- **Skill Activation**: Track success rates of skill suggestions from hooks
 - **Performance Metrics**: API latency, success rates, and bottleneck identification
 - **Productivity Insights**: Lines of code changes, commits, and pull requests
 
 ### 📊 **Enhanced Analytics**
+
 - **API Request Tracking**: Monitor actual request counts by model version
 - **Token Efficiency**: Track cost-per-token across different models
 - **Session Analytics**: Comprehensive session and productivity tracking
+- **Skill Activation Tracking**: Monitor hook-suggested skill usage and success rates
 - **Real-time Monitoring**: Live dashboards with 30-second refresh rates
 
 ### 📈 **Rich Dashboards**
+
 - **Executive Overview**: High-level KPIs and trends
 - **Cost Management**: Detailed cost breakdowns and projections
 - **Tool Performance**: Success rates and execution times
@@ -46,8 +56,10 @@ Monitor development productivity with comprehensive session analytics, tool usag
 
 ## 🏗️ Architecture
 
-```
+```text
 Claude Code → OpenTelemetry Collector → Prometheus (metrics) + Loki (events/logs)
+                                     ↓
+Hook Scripts → Pushgateway ────────→ Prometheus (persistent metrics)
                                      ↓
                               Grafana (visualization & analysis)
 ```
@@ -55,15 +67,17 @@ Claude Code → OpenTelemetry Collector → Prometheus (metrics) + Loki (events/
 ### Components
 
 | Service | Purpose | Port | UI |
-|---------|---------|------|----| 
+| --- | --- | --- | --- |
 | **OpenTelemetry Collector** | Metrics/logs ingestion | 4317 (gRPC), 4318 (HTTP) | - |
-| **Prometheus** | Metrics storage & querying | 9090 | http://localhost:9090 |
+| **Pushgateway** | Persistent metrics from hooks | 9091 | <http://localhost:9091> |
+| **Prometheus** | Metrics storage & querying | 9090 | <http://localhost:9090> |
 | **Loki** | Log aggregation & storage | 3100 | - |
-| **Grafana** | Dashboards & visualization | 3000 | http://localhost:3000 |
+| **Grafana** | Dashboards & visualization | 3000 | <http://localhost:3000> |
 
 ## 🚀 Quick Start
 
 ### 1. Start the Stack
+
 ```bash
 # Start all services
 make up
@@ -73,6 +87,7 @@ make status
 ```
 
 ### 2. Configure Claude Code
+
 ```bash
 # Enable telemetry
 export CLAUDE_CODE_ENABLE_TELEMETRY=1
@@ -92,16 +107,20 @@ claude
 ```
 
 ### 3. Access Dashboards
-- **Grafana**: http://localhost:3000 (admin/admin)
-- **Prometheus**: http://localhost:9090
 
-> 🖼️ **Visual Guide**: Check out the [Dashboard Screenshots](#-dashboard-screenshots) to see what your dashboards will look like!
+- **Grafana**: <http://localhost:3000> (admin/admin)
+- **Prometheus**: <http://localhost:9090>
+
+> 🖼️ **Visual Guide**: Check out the
+> [Dashboard Screenshots](#-dashboard-screenshots) to see what your dashboards
+> will look like!
 
 ## 📊 Available Metrics
 
 Based on the [Claude Code Observability Documentation](CLAUDE_OBSERVABILITY.md), this stack monitors:
 
 ### Core Metrics
+
 - `claude_code.session.count` - CLI sessions started
 - `claude_code.lines_of_code.count` - Lines of code modified (added/removed)
 - `claude_code.pull_request.count` - Pull requests created
@@ -110,7 +129,20 @@ Based on the [Claude Code Observability Documentation](CLAUDE_OBSERVABILITY.md),
 - `claude_code.token.usage` - Token usage (input/output/cache/creation)
 - `claude_code.code_edit_tool.decision` - Tool permission decisions
 
+### Custom Hook Metrics
+
+- `claude_code_skill_suggested` - Skill suggestions from hooks (via Pushgateway)
+  - Labels: `skill_name`, `priority`, `match_type`, `session_id`
+  - Emitted when UserPromptSubmit hook suggests skills
+  - Persists in Pushgateway for correlation with actual skill invocations
+
+- `claude_code_skill_invoked` - Actual skill invocations tracked (via Pushgateway)
+  - Labels: `skill_name`, `session_id`, `success`
+  - Emitted when PostToolUse hook detects Skill tool usage
+  - Combines with suggestions to calculate skill activation success rates
+
 ### Event Data
+
 - `claude_code.user_prompt` - User prompt submissions
 - `claude_code.tool_result` - Tool execution results and timings
 - `claude_code.api_request` - API requests with duration and tokens
@@ -121,7 +153,7 @@ Based on the [Claude Code Observability Documentation](CLAUDE_OBSERVABILITY.md),
 
 ### Real-time Dashboard Analysis
 
-Access comprehensive analytics through the Grafana dashboard at http://localhost:3000:
+Access comprehensive analytics through the Grafana dashboard at <http://localhost:3000>:
 
 - **Cost Analysis**: Real-time cost tracking with model breakdowns
 - **Request Monitoring**: API request counts and patterns by model
@@ -130,6 +162,7 @@ Access comprehensive analytics through the Grafana dashboard at http://localhost
 - **Session Analytics**: User activity and productivity insights
 
 ### Key Metrics Available
+
 - Total and per-model costs with trending
 - API request counts independent of cost variations
 - Token usage breakdown (input/output/cache/creation)
@@ -141,45 +174,107 @@ Access comprehensive analytics through the Grafana dashboard at http://localhost
 > 💡 **See [Dashboard Screenshots](#-dashboard-screenshots) above for visual examples**
 
 ### 💰 Cost & Usage Analysis
+
 - **Cost by Model**: Track spending across different Claude models
 - **API Request Tracking**: Monitor actual request counts by model version  
 - **Token Usage Breakdown**: Detailed analysis by token type (input/output/cache)
 
 ### 🔧 Tool Performance
+
 - **Usage Patterns**: Most frequently used Claude Code tools
-- **Success Rates**: Tool execution success percentages
-- **Performance Metrics**: Average execution times and bottleneck identification
+- **Success Rates**: Tool execution success percentages by tool type
+- **Performance Metrics**: Average and p95 execution times for bottleneck
+  identification
+- **Failure Tracking**: Overall tool failure rates with 24-hour trending
+- **Usage Distribution**: Visual breakdown of tool usage across operations
+- **Performance Table**: Comprehensive view of executions, success rates, and
+  timing per tool
+
+### 🎯 Skill Activation
+
+- **Success Rates**: Track when hook-suggested skills are actually used
+- **Suggestion Tracking**: Monitor skills recommended by UserPromptSubmit hooks
+- **Invocation Tracking**: Capture actual skill usage via PostToolUse hooks
+- **Per-Skill Analytics**: Breakdown by individual skill names with success percentages
+- **Activation Trends**: Monitor skill usage patterns over time
+- **Success Rate Calculation**: Correlate suggestions with invocations to
+  measure effectiveness
 
 ### ⚡ Real-time Monitoring
+
 - **Live Metrics**: 30-second refresh rate for current activity
 - **Session Tracking**: Active sessions and productivity metrics
 - **Error Analysis**: API errors and troubleshooting information
+
+### 🔐 Tool Permission Patterns
+
+- **Auto-Accept Rate**: Percentage of tools automatically accepted vs requiring
+  user approval
+- **Decision Sources**: Breakdown of permission decisions by source (config,
+  user permanent, temporary)
+- **Rejection Analysis**: Most frequently rejected tools to identify friction
+  points
+- **Permission Trends**: Historical view of accept/reject patterns over time
+- **User Interaction Insights**: Understanding tool permission workflows and
+  user preferences
 
 ## 📋 Dashboard Sections
 
 The Grafana dashboard is organized into sections reflecting the observability documentation recommendations:
 
 ### 📊 Overview
+
 - Active sessions, cost, token usage, lines of code changed
 
-### 💰 Cost & Usage Analysis  
+### 💰 Cost & Usage Analysis Section
+
 - Cost trends by model, token usage breakdown
 - **NEW**: API request count tracking by model version
 - Implements cost monitoring recommendations
 
 ### 🔧 Tool Usage & Performance
+
 - Tool frequency and success rates
 - Performance bottleneck identification
 
 ### ⚡ Performance & Errors
+
 - API latency by model, error rate tracking
 - Performance monitoring as recommended
 
 ### 📝 User Activity & Productivity
+
 - Code changes, commits, pull requests
 - Productivity measurement insights
 
+### 🎯 Skill Activation Analytics Section
+
+- Overall skill activation success rate (invocations / suggestions)
+- Skill suggestion tracking from UserPromptSubmit hooks
+- Skill invocation tracking from PostToolUse hooks
+- Per-skill performance breakdown with success percentages
+- Real-time skill suggestion and invocation events
+- Correlation analysis: suggested and used vs suggested but not used
+
+### 🔧 Tool Performance Analytics Section
+
+- Average execution time by tool type
+- Tool failure rates and success percentages
+- Tool usage distribution across different operations
+- p95 execution time trends over time
+- Performance breakdown table with executions and success rates
+- Identification of slow or problematic tools
+
+### 🔐 Tool Permission Patterns Section
+
+- Auto-accept rate for tool permissions
+- Decision source distribution (config, user, temporary, etc.)
+- Most frequently rejected tools
+- Permission decision trends over time
+- Analysis of user interaction patterns with tool approvals
+
 ### 🔍 Event Logs
+
 - Real-time tool execution events and API errors
 - Structured log analysis for troubleshooting
 
@@ -218,9 +313,55 @@ OTEL_METRICS_INCLUDE_ACCOUNT_UUID=true
 ### Collector Configuration
 
 The OpenTelemetry collector is configured with:
+
 - **Processors**: Resource enrichment and event filtering
 - **Multiple Pipelines**: Separate routing for metrics and different event types
 - **Metric Relabeling**: Cardinality control for better performance
+
+### Pushgateway for Hook Metrics
+
+Hook scripts emit custom metrics via Pushgateway for persistent short-lived
+job metrics:
+
+- **Purpose**: Persist metrics from ephemeral hooks until Prometheus scrapes them
+- **Use Cases**:
+  - Skill suggestions from UserPromptSubmit hooks
+  - Skill invocations from PostToolUse hooks
+  - Complete skill activation success rate tracking
+- **Implementation**: Simple HTTP POST with Prometheus text format
+- **Benefits**: No complex SDK dependencies, standard pattern for batch jobs
+- **Endpoint**: `http://localhost:9091/metrics/job/{job}/instance/{instance}`
+
+Example hook metric emission for skill suggestions:
+
+```typescript
+const metric = `# TYPE claude_code_skill_suggested counter
+claude_code_skill_suggested{skill_name="markdown-linter",session_id="abc123"} 1
+`;
+
+await fetch('http://localhost:9091/metrics/job/claude-code-hooks/instance/{session_id}', {
+  method: 'POST',
+  body: metric,
+  headers: {'Content-Type': 'text/plain'}
+});
+```
+
+Example hook metric emission for skill invocations:
+
+```typescript
+const metric = `# TYPE claude_code_skill_invoked counter
+claude_code_skill_invoked{skill_name="markdown-linter",session_id="abc123",success="true"} 1
+`;
+
+await fetch('http://localhost:9091/metrics/job/claude-code-hooks/instance/{session_id}', {
+  method: 'POST',
+  body: metric,
+  headers: {'Content-Type': 'text/plain'}
+});
+```
+
+The dashboard calculates success rates by correlating suggestions with
+invocations: `100 * count(invoked) / count(suggested)`
 
 ### Backend Considerations
 
@@ -253,18 +394,21 @@ make setup-claude       # Show Claude Code setup instructions
 ## 🎯 Use Cases
 
 ### For Engineering Teams
+
 - **Cost Management**: Track AI assistance costs by team/project
 - **Productivity Measurement**: Quantify development velocity improvements
 - **Tool Adoption**: Understand which Claude Code features drive value
 - **Performance Optimization**: Identify and resolve usage bottlenecks
 
 ### For Platform Teams
+
 - **Capacity Planning**: Predict infrastructure needs based on usage growth
 - **SLA Monitoring**: Track API performance and availability
 - **Security**: Monitor unusual usage patterns
 - **Resource Optimization**: Optimize token usage and reduce costs
 
 ### For Management
+
 - **ROI Analysis**: Measure productivity gains from AI assistance
 - **Usage Insights**: Understand adoption patterns across teams
 - **Cost Control**: Monitor and optimize AI assistance spending
@@ -287,7 +431,8 @@ make setup-claude       # Show Claude Code setup instructions
 
 ## 🤝 Contributing
 
-This observability stack implements the patterns and recommendations from the official Claude Code documentation. To contribute:
+This observability stack implements the patterns and recommendations from the
+official Claude Code documentation. To contribute:
 
 1. Follow the metric naming conventions in the documentation
 2. Update dashboards to reflect new data sources and metrics
@@ -303,4 +448,4 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 - Built following the [Claude Code Observability Documentation](CLAUDE_OBSERVABILITY.md)
 - Uses OpenTelemetry standards for metrics and events
-- Implements industry best practices for observability stack architecture 
+- Implements industry best practices for observability stack architecture
